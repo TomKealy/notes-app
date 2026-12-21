@@ -212,7 +212,7 @@ function showAuthScreen({ inviteToken = null, inviteInfo = null } = {}) {
 
   $('app-shell').hidden = true;
   $('auth-screen').hidden = false;
-  document.title = 'Sign in · Notes';
+  document.title = 'Sign in · Leafnotes';
 }
 
 $('auth-form').onsubmit = async (e) => {
@@ -256,7 +256,7 @@ function applySessionData(data) {
 function renderTeamChrome() {
   const team = S.activeTeam;
   $('team-name').textContent = team?.name ?? 'Workspace';
-  $('team-badge').textContent = (team?.name?.[0] ?? 'N').toUpperCase();
+  $('team-badge').textContent = (team?.name?.[0] ?? 'L').toUpperCase();
   const count = team?.member_count ?? S.users.size;
   $('team-sub').textContent = `${count} ${count === 1 ? 'member' : 'members'}`;
 
@@ -433,7 +433,7 @@ function renderHeader() {
   const { page } = S.view;
   const person = personOf(page);
   const title = $('title');
-  const teamSuffix = S.activeTeam ? ` · ${S.activeTeam.name}` : ' · Notes';
+  const teamSuffix = S.activeTeam ? ` · ${S.activeTeam.name}` : ' · Leafnotes';
   document.title = `${pageLabel(page.title, page.kind)}${teamSuffix}`;
   $('kind').textContent = { daily: 'Daily notes', person: 'Person', page: 'Page' }[page.kind];
   title.value = person ? person.name : pageLabel(page.title, page.kind);

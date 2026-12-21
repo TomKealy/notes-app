@@ -1,4 +1,4 @@
-# Notes
+# Leafnotes
 
 A calm, shared team notebook: **dates, text, and tasks** on finite, live-synced pages, with Roam-style `[[links]]`, `@mentions`, and `((block refs))`.
 
@@ -51,16 +51,15 @@ Data is stored in `data/notes.db` (SQLite WAL). Configure via environment variab
    ```
 
 2. **Create the Fly app and persistent SQLite volume:**
-   Update `app = "..."` in `fly.toml` to a globally unique name, then run:
    ```sh
-   fly apps create <your-unique-app-name>
-   fly volumes create notes_data --region iad --size 1 --app <your-unique-app-name>
+   fly apps create leafnotes
+   fly volumes create notes_data --region iad --size 1 --app leafnotes
    ```
 
 3. **Connect GitHub Actions CI/CD:**
    Generate a deploy token:
    ```sh
-   fly tokens create deploy -x 999999h --app <your-unique-app-name>
+   fly tokens create deploy -x 999999h --app leafnotes
    ```
    In your GitHub repository, go to **Settings → Secrets and variables → Actions** and add a repository secret named `FLY_API_TOKEN` with that token.
 

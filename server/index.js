@@ -650,7 +650,7 @@ if (isMain) {
   const app = createApp({ dbFile: DB_FILE });
 
   app.server.listen(PORT, HOST, () => {
-    console.log(`Notes running at http://${HOST}:${PORT}  (data: ${path.relative(ROOT, DB_FILE) || DB_FILE})`);
+    console.log(`Leafnotes running at http://${HOST}:${PORT}  (data: ${path.relative(ROOT, DB_FILE) || DB_FILE})`);
   });
 
   let shuttingDown = false;
