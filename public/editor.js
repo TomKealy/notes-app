@@ -45,6 +45,14 @@ export function flush() {
   pending.clear();
 }
 
+export function resetEditor() {
+  clearTimeout(saveTimer);
+  pending.clear();
+  editingId = null;
+  lastId = null;
+  complete.close();
+}
+
 function insertLocal(at, items, { focus = at + items.length - 1, caret = 0 } = {}) {
   const v = S.view;
   if (v.blocks.length + items.length > PAGE_LIMIT) {

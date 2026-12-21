@@ -1,52 +1,79 @@
 # Notes
 
-Project management for teams that already run everything out of a shared Google Doc:
-a blank page that holds **dates, text and tasks**, plus Roam-style links so the notes
-connect up across the team.
+A calm, shared team notebook: **dates, text, and tasks** on finite, live-synced pages, with Roam-style `[[links]]`, `@mentions`, and `((block refs))`.
+
+## Features
+
+- **Real-time team collaboration**: Live line-by-line editing over WebSockets, online presence avatars, and per-line locking so teammates never overwrite each other.
+- **Email & password authentication**: Passwords hashed with Node's built-in `crypto.scrypt` (per-user random salt, constant-time verification) and `HttpOnly`, `SameSite=Lax` opaque session cookies stored hashed in SQLite.
+- **Private team workspaces**: Create multiple teams, switch workspaces, and onboard teammates with revocable, expiring invite links (`/invite/<token>`).
+- **Warm editorial design**: Paper-and-ink typography (`Newsreader` + `Plus Jakarta Sans`), light and dark themes, keyboard search (`⌘K`), and presentation mode.
+- **Production ready**: Single-container `Dockerfile`, `/healthz` endpoint, graceful SQLite WAL shutdown, Fly.io persistent volume config, and GitHub Actions CI/CD.
+
+## Local Development
+
+Requires Node.js >= 22.13 (Node 24 recommended).
 
 ```sh
 npm install
-npm start          # http://localhost:3000
-npm test
+npm run dev        # http://localhost:3000 (auto-reloads)
+npm test           # runs unit & integration tests
+npm run check      # syntax checks server & shared modules
 ```
 
-Teammates on the same network open `http://<your-machine>:3000`. Data lives in
-`data/notes.db` (SQLite). Set `PORT` or `DB_FILE` to change either.
+Data is stored in `data/notes.db` (SQLite WAL). Configure via environment variables:
 
-## Writing
+| Variable              | Default          | Purpose                                        |
+| --------------------- | ---------------- | ---------------------------------------------- |
+| `PORT`                | `3000`           | HTTP/WebSocket listen port                     |
+| `HOST`                | `0.0.0.0`        | Bind address                                   |
+| `DB_FILE`             | `data/notes.db`  | Path to SQLite database file                   |
+| `FORCE_SECURE_COOKIE` | unset            | Set to `1` to force `Secure` cookies behind TLS |
 
-| Type          | Does                                                     |
-| ------------- | -------------------------------------------------------- |
-| `[] `         | task (`[x] ` for a done one), ⌘/Ctrl+Enter ticks it      |
-| `- `          | bullet; Tab / Shift+Tab to indent                        |
-| `# `          | heading                                                  |
-| `[[Page]]`    | link to a page, creating it if needed                    |
-| `@name`       | tag a person; the task lands on their page               |
-| `((line))`    | embed another line, which stays in sync (⠿ copies a ref) |
+## Writing Shortcuts
 
-## Pages
+| Type       | Does                                                        |
+| ---------- | ----------------------------------------------------------- |
+| `[] `      | Task (`[x] ` for done); `⌘/Ctrl+Enter` toggles completion   |
+| `- `       | Bullet list (`Tab` / `Shift+Tab` to indent)                 |
+| `# `       | Section heading                                             |
+| `[[Page]]` | Link to a page, creating it automatically if needed         |
+| `@name`    | Tag a teammate; tasks automatically collect on their page   |
+| `((line))` | Embed another line in sync (`⠿` copies a line reference)    |
+| `⌘K`       | Quick page search / creation                                |
 
-- **Daily notes**: one shared page per day, which is the default home. "Today's heading"
-  on any project page adds a `[[date]]` heading, so that meeting also shows up on the day.
-- **People**: `@alex` is a page with Alex's open tasks, mentions and done tasks
-  from every page. Tasks can be ticked off from there. "My tasks" is your own.
-- **Pages**: anything else. Each one lists its linked references at the bottom.
-- Pages stop at 300 lines (`PAGE_LIMIT` in `shared/parse.js`). Finite on purpose.
+## Deploying to Fly.io with GitHub Actions
 
-## Together
+1. **Install `flyctl` and sign in:**
+   ```sh
+   brew install flyctl
+   fly auth login
+   ```
 
-Edits sync live, line by line. You can see who is on the page (avatars, top right)
-and which line they're typing in. That line is locked for everyone else until they
-leave it, which is how two people never fight over the same sentence.
+2. **Create the Fly app and persistent SQLite volume:**
+   Update `app = "..."` in `fly.toml` to a globally unique name, then run:
+   ```sh
+   fly apps create <your-unique-app-name>
+   fly volumes create notes_data --region iad --size 1 --app <your-unique-app-name>
+   ```
 
-There are no passwords: whoever opens the app picks a name, as with a shared doc
-link. Run it on a trusted network, or put it behind your SSO proxy, before exposing it.
+3. **Connect GitHub Actions CI/CD:**
+   Generate a deploy token:
+   ```sh
+   fly tokens create deploy -x 999999h --app <your-unique-app-name>
+   ```
+   In your GitHub repository, go to **Settings → Secrets and variables → Actions** and add a repository secret named `FLY_API_TOKEN` with that token.
+
+   Every pull request now runs tests + Docker build verification (`.github/workflows/ci.yml`), and every push to `main` automatically tests and deploys to Fly.io (`.github/workflows/deploy.yml`).
 
 ## Layout
 
 ```
-server/index.js   HTTP (static + read API) and WebSocket (edits, presence)
-server/store.js   SQLite schema and queries: pages, blocks, links
-shared/parse.js   link syntax, used by server and browser
-public/           the browser app, no build step
+server/auth.js              scrypt password hashing, sessions, cookies, rate limiter
+server/store.js             SQLite schema & team-scoped queries
+server/index.js             HTTP API, WebSockets, security headers, graceful shutdown
+shared/parse.js             Link & markdown prefix parser shared by server and browser
+public/                     Zero-build editorial browser client
+Dockerfile, fly.toml        Production container & Fly.io persistent volume config
+.github/workflows/          GitHub Actions CI & Fly.io CD pipelines
 ```

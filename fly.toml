@@ -1,0 +1,43 @@
+# Fly.io configuration for Notes
+# Before your first deploy, run:
+#   fly apps create <your-unique-app-name>
+#   fly volumes create notes_data --region iad --size 1
+# and update `app` below to match your chosen Fly app name.
+
+app = "notes-app-team"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[deploy]
+  # Single-machine SQLite volume swap: stops old machine cleanly (flushing WAL) before starting the new one.
+  strategy = "immediate"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "3000"
+  HOST = "0.0.0.0"
+  DB_FILE = "/data/notes.db"
+
+[[mounts]]
+  source = "notes_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "15s"
+    method = "GET"
+    timeout = "5s"
+    path = "/healthz"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
