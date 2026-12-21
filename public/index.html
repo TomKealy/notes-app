@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notes</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <aside id="sidebar">
+    <div class="brand">Notes</div>
+    <div class="search-wrap">
+      <input id="search" type="search" placeholder="Find or create a page…" autocomplete="off" aria-label="Find or create a page">
+      <div id="search-results" class="results" hidden></div>
+    </div>
+    <nav class="main-nav">
+      <button id="nav-today" class="nav">Today</button>
+      <button id="nav-me" class="nav">My tasks</button>
+      <button id="new-page" class="nav">+ New page</button>
+    </nav>
+    <h2>Pages</h2>
+    <nav id="page-list"></nav>
+    <h2>People</h2>
+    <nav id="people-list"></nav>
+  </aside>
+
+  <main>
+    <header class="toolbar">
+      <button id="today">Today</button>
+      <span class="sep"></span>
+      <button id="make-task" title="Task ([] then space)">☐ Task</button>
+      <button id="make-bullet" title="Bullet (- then space)">• List</button>
+      <button id="make-heading" title="Heading (# then space)">H</button>
+      <span class="spacer"></span>
+      <div class="meter" id="meter" title="Pages are finite on purpose">
+        <div class="bar"><span></span></div>
+        <small></small>
+      </div>
+      <div id="avatars" class="avatars"></div>
+      <button id="present" title="Big text for the meeting-room screen">Present</button>
+      <button id="share" class="primary">Share</button>
+    </header>
+
+    <div id="offline" class="banner" hidden>Offline. Your edits will sync when the connection is back.</div>
+    <div id="full" class="banner" hidden>
+      This page is full. That's the point: <button id="full-new">start a new one</button>.
+    </div>
+
+    <article class="page" id="page">
+      <div class="page-head">
+        <small id="kind" class="kind"></small>
+        <div class="title-row">
+          <input id="title" class="title" aria-label="Page title" autocomplete="off">
+          <div id="day-nav" class="day-nav" hidden>
+            <button id="prev-day" class="ghost" title="Previous day">‹</button>
+            <button id="next-day" class="ghost" title="Next day">›</button>
+          </div>
+        </div>
+        <small id="subtitle" class="subtitle"></small>
+      </div>
+      <div id="doc"></div>
+      <div id="backlinks"></div>
+      <button id="delete-page" class="ghost danger" hidden>Delete page</button>
+    </article>
+  </main>
+
+  <aside id="panel">
+    <h2>Open tasks on this page</h2>
+    <div id="page-tasks"></div>
+    <h2>Team activity</h2>
+    <div id="activity"></div>
+  </aside>
+
+  <div id="toast" class="toast" hidden role="status"></div>
+
+  <dialog id="join">
+    <form id="join-form" method="dialog">
+      <h1>Notes</h1>
+      <p>Dates, text and tasks, on pages your whole team shares.</p>
+      <label>What should the team call you?
+        <input id="join-name" required autocomplete="name" placeholder="e.g. Alex Murphy">
+      </label>
+      <button class="primary">Join</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
