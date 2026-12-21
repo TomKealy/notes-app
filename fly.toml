@@ -1,10 +1,6 @@
-# Fly.io configuration for Notes
-# Before your first deploy, run:
-#   fly apps create <your-unique-app-name>
-#   fly volumes create notes_data --region iad --size 1
-# and update `app` below to match your chosen Fly app name.
+# Fly.io configuration for Leafnotes (https://leafnotes.fly.dev)
 
-app = "notes-app-team"
+app = "leafnotes"
 primary_region = "iad"
 
 [build]
