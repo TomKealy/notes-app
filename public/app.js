@@ -21,8 +21,9 @@ function applyTheme(theme) {
 function initPrefs() {
   try {
     applyTheme(localStorage.getItem(THEME_KEY));
-    if (localStorage.getItem(PANEL_KEY) === 'hidden') {
-      document.body.classList.add('panel-hidden');
+    if (localStorage.getItem(PANEL_KEY) === 'open') {
+      document.body.classList.add('panel-open');
+      $('panel-toggle').classList.add('active');
     }
   } catch {}
 }
@@ -35,17 +36,28 @@ $('theme-toggle').onclick = () => {
   try { localStorage.setItem(THEME_KEY, next); } catch {}
 };
 
-$('panel-toggle').onclick = () => {
-  const hidden = document.body.classList.toggle('panel-hidden');
-  try { localStorage.setItem(PANEL_KEY, hidden ? 'hidden' : 'shown'); } catch {}
-};
+function setPanelOpen(open) {
+  document.body.classList.toggle('panel-open', open);
+  $('panel-toggle').classList.toggle('active', open);
+  try { localStorage.setItem(PANEL_KEY, open ? 'open' : 'closed'); } catch {}
+}
 
-// Mobile drawer
+$('panel-toggle').onclick = () => setPanelOpen(!document.body.classList.contains('panel-open'));
+$('panel-close').onclick = () => setPanelOpen(false);
+$('meta-tasks').onclick = () => setPanelOpen(true);
+
+// Sidebar toggle (collapses on desktop, slides over on mobile)
 function setSidebarOpen(open) {
   document.body.classList.toggle('sidebar-open', open);
   $('sidebar-backdrop').hidden = !open;
 }
-$('menu-toggle').onclick = () => setSidebarOpen(!document.body.classList.contains('sidebar-open'));
+$('menu-toggle').onclick = () => {
+  if (window.innerWidth <= 900) {
+    setSidebarOpen(!document.body.classList.contains('sidebar-open'));
+  } else {
+    document.body.classList.toggle('sidebar-collapsed');
+  }
+};
 $('sidebar-backdrop').onclick = () => setSidebarOpen(false);
 
 // ---------- helpers ----------
@@ -196,6 +208,7 @@ function showAuthScreen({ inviteToken = null, inviteInfo = null } = {}) {
   S.teams = [];
   S.activeTeam = null;
   pagesCache = [];
+  pagesLoaded = false;
   activity = [];
 
   pendingInviteToken = inviteToken;
@@ -429,14 +442,25 @@ function renderPage() {
   renderPageTasks();
 }
 
+const PAGE_ICONS = {
+  daily: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`,
+  page: `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h5"/></svg>`,
+};
+
 function renderHeader() {
   const { page } = S.view;
   const person = personOf(page);
   const title = $('title');
+  const displayTitle = person ? person.name : pageLabel(page.title, page.kind);
   const teamSuffix = S.activeTeam ? ` · ${S.activeTeam.name}` : ' · Leafnotes';
-  document.title = `${pageLabel(page.title, page.kind)}${teamSuffix}`;
-  $('kind').textContent = { daily: 'Daily notes', person: 'Person', page: 'Page' }[page.kind];
-  title.value = person ? person.name : pageLabel(page.title, page.kind);
+  document.title = `${displayTitle}${teamSuffix}`;
+  $('kind').textContent = { daily: 'Daily note', person: 'Team member', page: 'Team page' }[page.kind];
+  $('crumb').innerHTML = `${esc(S.activeTeam?.name ?? 'Workspace')}<span>/</span><strong>${esc(displayTitle)}</strong>`;
+  $('page-cover').className = `page-cover kind-${page.kind}`;
+  $('page-icon').innerHTML = page.kind === 'person'
+    ? avatar(person ?? { name: page.title.slice(1) })
+    : (PAGE_ICONS[page.kind] || PAGE_ICONS.page);
+  title.value = displayTitle;
   title.readOnly = page.kind !== 'page';
   $('subtitle').textContent = page.kind === 'person'
     ? `${page.title}${person?.id === S.me?.id ? ' · you' : ''}${person ? '' : ' · not a member yet'}`
@@ -549,9 +573,11 @@ $('backlinks').addEventListener('click', (e) => {
 // ---------- sidebar ----------
 
 let pagesCache = [];
+let pagesLoaded = false;
 const refreshPages = debounce(async () => {
   if (!S.me) return;
   pagesCache = await get('/api/pages').catch(() => pagesCache);
+  pagesLoaded = true;
   renderSidebar();
 }, 300);
 
@@ -562,13 +588,14 @@ function renderSidebar() {
   $('nav-me').classList.toggle('active', !!S.me?.handle && S.view?.page.title === personTitle(S.me.handle));
 
   const pages = pagesCache.filter((p) => p.kind === 'page' && (p.lines > 0 || p.id === current)).slice(0, 30);
+  const docSvg = `<svg class="page-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>`;
   $('page-list').innerHTML = pages.length
     ? pages.map((p) =>
       `<a class="nav${p.id === current ? ' active' : ''}" data-title="${esc(p.title)}">`
-      + `<span>${esc(p.title)}</span>`
+      + `${docSvg}<span>${esc(p.title)}</span>`
       + (p.lines ? `<span class="page-lines">${p.lines}</span>` : '')
       + `</a>`).join('')
-    : '<p class="empty" style="padding:0 9px">No pages yet.</p>';
+    : (pagesLoaded ? '<p class="empty" style="padding:0 9px">No pages yet.</p>' : '');
 
   const onlineIds = new Set(S.online.map((o) => o.userId));
   const people = [...S.users.values()].sort((a, b) =>
@@ -836,6 +863,14 @@ function renderPageTasks() {
       groups.get(key).push(b);
     }
   }
+  const openCount = S.view.blocks.filter((b) => b.type === 'task' && !b.done && b.text.trim()).length;
+  const badge = $('panel-badge');
+  badge.textContent = openCount > 9 ? '9+' : String(openCount);
+  badge.hidden = openCount === 0;
+  const metaTasks = $('meta-tasks');
+  metaTasks.textContent = `${openCount} open ${openCount === 1 ? 'task' : 'tasks'}`;
+  metaTasks.hidden = openCount === 0;
+
   const keys = [...groups.keys()].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)));
   $('page-tasks').innerHTML = keys.length ? keys.map((key) => {
     const u = S.byHandle.get(key);
@@ -948,13 +983,19 @@ on((m) => {
   switch (m.t) {
     case 'open':
       $('offline').hidden = true;
+      $('sync-pill').classList.remove('offline');
+      $('sync-label').textContent = 'Synced';
       if (S.view) send({ t: 'open', pageId: S.view.page.id });
       refreshPages();
       refreshActivity();
       reloadView();
       break;
     case 'closed':
-      if (S.me) $('offline').hidden = false;
+      if (S.me) {
+        $('offline').hidden = false;
+        $('sync-pill').classList.add('offline');
+        $('sync-label').textContent = 'Offline';
+      }
       break;
     case 'unauthorized':
       showAuthScreen();

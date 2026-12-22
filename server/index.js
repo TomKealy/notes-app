@@ -173,7 +173,7 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
       res.writeHead(200, {
         ...securityHeaders(req),
         'content-type': TYPES[path.extname(file)] || 'application/octet-stream',
-        'cache-control': path.extname(file) === '.html' ? 'no-cache' : 'public, max-age=300',
+        'cache-control': 'no-cache',
       });
       res.end(body);
     } catch {

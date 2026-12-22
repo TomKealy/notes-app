@@ -3,91 +3,104 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Leafnotes — Shared Team Notebook</title>
+  <title>Leafnotes — All-in-one team notebook</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,600;9..40,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <!-- ==================== AUTH SCREEN ==================== -->
+  <!-- ==================== AUTH SCREEN (Coda-inspired Hero + Card) ==================== -->
   <section id="auth-screen" class="auth-screen" hidden>
     <div class="auth-stage">
       <div class="auth-showcase">
         <div class="auth-brand">
           <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <path d="M5 6h14M5 12h9M5 18h12"/>
-              <circle cx="19" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 5C11.5 5 6.5 9.5 5.5 18.5C14.5 17.5 19 12.5 19 5Z"/>
+              <path d="M5.5 18.5 13 11"/>
             </svg>
           </span>
           <span class="brand-word">Leafnotes</span>
         </div>
 
-        <h1 class="auth-hero">A calm shared notebook<br>for your whole team.</h1>
+        <h1 class="auth-hero">A calmer, sharper notebook for your whole team.</h1>
         <p class="auth-lead">
-          Dates, prose, and tasks on finite, fast-loading pages—linked together across every meeting and teammate in real time.
+          Write like a clean document, link meetings with instant page chips, and track every teammate's tasks live—without the noise.
         </p>
 
-        <div class="specimen" aria-hidden="true">
-          <div class="specimen-meta">
-            <span>DAILY NOTES · STUDIO</span>
-            <span class="specimen-dots">
-              <span class="mini-av" style="--c:#b84a27">AK</span>
-              <span class="mini-av" style="--c:#2d7a4f">TM</span>
-            </span>
+        <!-- Leafnotes product preview window -->
+        <div class="preview-window" aria-hidden="true">
+          <div class="pw-bar">
+            <div class="pw-dots"><span></span><span></span><span></span></div>
+            <div class="pw-crumb">Atelier Studio / <strong>Autumn Release</strong></div>
+            <div class="pw-live">
+              <span class="pw-av" style="--c:#4a6741">AM</span>
+              <span class="pw-av" style="--c:#9f6a1c">SK</span>
+              <span class="pw-sync-dot"></span>
+            </div>
           </div>
-          <div class="specimen-title">Monday, 21 December</div>
-          <div class="specimen-line specimen-h">Design review</div>
-          <div class="specimen-line">
-            <span class="spec-check checked"></span>
-            <span class="spec-done">Ship editorial typography pass on <span class="spec-link">Q4 Launch</span></span>
-          </div>
-          <div class="specimen-line">
-            <span class="spec-check"></span>
-            <span>Finalize deploy pipeline with <span class="spec-mention">@alex</span> before standup</span>
-          </div>
-          <div class="specimen-line">
-            <span class="spec-bullet">•</span>
-            <span>Notes from <span class="spec-link">Weekly Sync</span> stay connected automatically</span>
-          </div>
-        </div>
+          <div class="pw-cover"></div>
+          <div class="pw-body">
+            <div class="pw-doc-head">
+              <span class="pw-doc-icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/>
+                </svg>
+              </span>
+              <div>
+                <div class="pw-doc-title">Autumn Release</div>
+                <div class="pw-doc-meta">Synced live · Linked from <span class="pw-chip-date">Mon, Dec 21</span></div>
+              </div>
+            </div>
 
-        <div class="auth-pillars">
-          <div>
-            <strong>Live line sync</strong>
-            <span>See who is typing and never overwrite a sentence.</span>
-          </div>
-          <div>
-            <strong>Private team spaces</strong>
-            <span>Separate workspaces with secure invite links.</span>
+            <div class="pw-table">
+              <div class="pw-row pw-row-head">
+                <span>Action items</span>
+                <span>Owner</span>
+                <span>Status</span>
+              </div>
+              <div class="pw-row">
+                <span class="pw-task"><span class="pw-chk on"></span>Finalize launch page typography</span>
+                <span><span class="pw-chip-person">@alex</span></span>
+                <span><span class="pw-status done">Done</span></span>
+              </div>
+              <div class="pw-row">
+                <span class="pw-task"><span class="pw-chk"></span>Review notes from <span class="pw-chip-page">Weekly Sync</span></span>
+                <span><span class="pw-chip-person">@sam</span></span>
+                <span><span class="pw-status prog">In progress</span></span>
+              </div>
+              <div class="pw-row">
+                <span class="pw-task"><span class="pw-chk"></span>Publish release checklist</span>
+                <span><span class="pw-chip-person">@alex</span></span>
+                <span><span class="pw-status todo">Up next</span></span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
       <div class="auth-card-wrap">
         <div class="auth-card">
-          <div class="auth-card-head">
-            <div class="auth-brand mobile-only">
-              <span class="brand-mark" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                  <path d="M5 6h14M5 12h9M5 18h12"/>
-                  <circle cx="19" cy="12" r="2.2" fill="currentColor" stroke="none"/>
-                </svg>
-              </span>
-              <span class="brand-word">Leafnotes</span>
-            </div>
+          <div class="auth-brand mobile-only">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 5C11.5 5 6.5 9.5 5.5 18.5C14.5 17.5 19 12.5 19 5Z"/>
+                <path d="M5.5 18.5 13 11"/>
+              </svg>
+            </span>
+            <span class="brand-word">Leafnotes</span>
+          </div>
 
-            <div id="invite-banner" class="invite-banner" hidden>
-              <div class="invite-eyebrow">Team invitation</div>
-              <div class="invite-summary" id="invite-summary"></div>
-            </div>
+          <div id="invite-banner" class="invite-banner" hidden>
+            <div class="invite-eyebrow">Workspace invitation</div>
+            <div class="invite-summary" id="invite-summary"></div>
+          </div>
 
-            <div class="auth-tabs" role="tablist">
-              <button type="button" id="tab-login" class="auth-tab active" role="tab" aria-selected="true">Sign in</button>
-              <button type="button" id="tab-register" class="auth-tab" role="tab" aria-selected="false">Create account</button>
-            </div>
+          <div class="auth-tabs" role="tablist">
+            <button type="button" id="tab-login" class="auth-tab active" role="tab" aria-selected="true">Sign in</button>
+            <button type="button" id="tab-register" class="auth-tab" role="tab" aria-selected="false">Create account</button>
           </div>
 
           <div id="auth-error" class="form-error" role="alert" hidden></div>
@@ -114,27 +127,27 @@
                   </svg>
                 </button>
               </div>
-              <small id="pw-hint" class="field-hint" hidden>Use at least 8 characters.</small>
+              <small id="pw-hint" class="field-hint" hidden>Minimum 8 characters.</small>
             </div>
 
             <div class="field" id="field-team" hidden>
-              <label for="auth-team">Team name</label>
+              <label for="auth-team">Workspace name</label>
               <input id="auth-team" name="teamName" type="text" placeholder="e.g. Acme Product">
-              <small class="field-hint">You can invite teammates right after creating your workspace.</small>
+              <small class="field-hint">Invite teammates with a private link once inside.</small>
             </div>
 
             <button type="submit" id="auth-submit" class="primary auth-submit">Sign in</button>
           </form>
 
           <p class="auth-footnote">
-            Secured with scrypt password hashing and HttpOnly sessions.
+            Protected with scrypt password hashing &amp; HttpOnly session cookies.
           </p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ==================== APP WORKSPACE ==================== -->
+  <!-- ==================== APP WORKSPACE (Coda-inspired Architecture) ==================== -->
   <div id="app-shell" class="app-shell" hidden>
     <div id="sidebar-backdrop" class="backdrop" hidden></div>
 
@@ -143,8 +156,8 @@
         <button id="team-trigger" class="team-trigger" type="button" aria-haspopup="true" aria-expanded="false">
           <span id="team-badge" class="team-badge">L</span>
           <span class="team-meta">
-            <strong id="team-name">Team</strong>
-            <small id="team-sub">Workspace</small>
+            <strong id="team-name">Workspace</strong>
+            <small id="team-sub">Team space</small>
           </span>
           <svg class="chev" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="m7 10 5 5 5-5"/>
@@ -152,7 +165,7 @@
         </button>
 
         <div id="team-menu" class="popover-menu" hidden>
-          <div class="menu-label">Your teams</div>
+          <div class="menu-label">Your workspaces</div>
           <div id="team-list"></div>
           <div class="menu-rule"></div>
           <button type="button" id="menu-invite" class="menu-item">
@@ -165,44 +178,34 @@
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 5v14M5 12h14"/>
             </svg>
-            Create a new team
+            Create workspace
           </button>
         </div>
       </div>
 
-      <div class="search-wrap">
-        <svg class="search-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
-        </svg>
-        <input id="search" type="search" placeholder="Find or create…" autocomplete="off" aria-label="Find or create a page">
-        <kbd class="kbd-hint" aria-hidden="true">⌘K</kbd>
-        <div id="search-results" class="results" hidden></div>
-      </div>
-
       <nav class="main-nav">
         <button id="nav-today" class="nav" type="button">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
-          </svg>
+          <span class="nav-tile tile-ochre">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+            </svg>
+          </span>
           <span>Today</span>
         </button>
         <button id="nav-me" class="nav" type="button">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-          </svg>
+          <span class="nav-tile tile-olive">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 6 9 17l-5-5"/>
+            </svg>
+          </span>
           <span>My tasks</span>
-        </button>
-        <button id="new-page" class="nav" type="button">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 5v14M5 12h14"/>
-          </svg>
-          <span>New page</span>
         </button>
       </nav>
 
       <div class="sidebar-scroll">
         <div class="section-head">
           <h2>Pages</h2>
+          <button type="button" id="new-page" class="micro-btn" title="Create new page">+ New</button>
         </div>
         <nav id="page-list"></nav>
 
@@ -221,7 +224,7 @@
             <small id="me-handle"></small>
           </span>
         </button>
-        <button type="button" id="theme-toggle" class="icon-btn" title="Toggle light or dark theme" aria-label="Toggle theme">
+        <button type="button" id="theme-toggle" class="icon-btn" title="Switch light / dark theme" aria-label="Toggle theme">
           <svg class="ico-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
           </svg>
@@ -233,91 +236,122 @@
     </aside>
 
     <main>
-      <header class="toolbar">
-        <button type="button" id="menu-toggle" class="icon-btn mobile-only-flex" aria-label="Open sidebar">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M4 7h16M4 12h16M4 17h16"/>
-          </svg>
-        </button>
-
-        <button type="button" id="today" class="tool-btn">Today</button>
-
-        <div class="tool-group" role="group" aria-label="Line format">
-          <button type="button" id="make-task" title="Task ([] then space)">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 12 2 2 4-4"/>
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="menu-toggle" class="icon-btn" title="Toggle page list" aria-label="Toggle sidebar">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>
             </svg>
-            <span>Task</span>
           </button>
-          <button type="button" id="make-bullet" title="Bullet (- then space)">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <circle cx="5" cy="7" r="1.4" fill="currentColor"/><path d="M10 7h10"/>
-              <circle cx="5" cy="12" r="1.4" fill="currentColor"/><path d="M10 12h10"/>
-              <circle cx="5" cy="17" r="1.4" fill="currentColor"/><path d="M10 17h10"/>
-            </svg>
-            <span>List</span>
-          </button>
-          <button type="button" id="make-heading" title="Heading (# then space)">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M6 5v14M18 5v14M6 12h12"/>
-            </svg>
-            <span>Heading</span>
-          </button>
+          <div class="crumb" id="crumb"></div>
+          <span id="sync-pill" class="sync-pill" title="Connected and syncing live">
+            <span class="sync-dot"></span>
+            <span id="sync-label">Synced</span>
+          </span>
         </div>
 
-        <span class="spacer"></span>
-
-        <div class="meter" id="meter" title="Pages are finite on purpose (300 lines max)">
-          <div class="bar"><span></span></div>
-          <small></small>
+        <div class="topbar-center">
+          <div class="search-wrap">
+            <svg class="search-ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+            </svg>
+            <input id="search" type="search" placeholder="Search or create a page…" autocomplete="off" aria-label="Find or create a page">
+            <kbd class="kbd-hint" aria-hidden="true">⌘K</kbd>
+            <div id="search-results" class="results" hidden></div>
+          </div>
         </div>
 
-        <div id="avatars" class="avatars"></div>
+        <div class="topbar-right">
+          <div id="avatars" class="avatars"></div>
 
-        <button type="button" id="present" class="tool-btn" title="Big text for the meeting-room screen">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
-          </svg>
-          <span>Present</span>
-        </button>
+          <button type="button" id="present" class="ghost-btn" title="Presentation mode">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+            </svg>
+            <span class="hide-sm">Present</span>
+          </button>
 
-        <button type="button" id="share" class="primary tool-btn">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-          </svg>
-          <span>Copy link</span>
-        </button>
+          <button type="button" id="share" class="primary share-btn">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+            </svg>
+            <span>Share</span>
+          </button>
 
-        <button type="button" id="panel-toggle" class="icon-btn panel-toggle" title="Toggle right sidebar" aria-label="Toggle right sidebar">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/>
-          </svg>
-        </button>
+          <button type="button" id="panel-toggle" class="icon-btn panel-toggle" title="Tasks &amp; activity" aria-label="Toggle tasks and activity panel">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/>
+            </svg>
+            <span id="panel-badge" class="panel-badge" hidden></span>
+          </button>
+        </div>
       </header>
 
       <div id="offline" class="banner" hidden>
-        Offline — your edits are queued and will sync automatically when you reconnect.
+        You’re offline — edits are saved locally and will sync automatically when you reconnect.
       </div>
       <div id="full" class="banner" hidden>
-        This page has reached its 300-line limit. Keep things crisp: <button type="button" id="full-new" class="inline-btn">start a fresh page</button>.
+        This page has reached its 300-line limit. <button type="button" id="full-new" class="inline-btn">Create a fresh page</button>
       </div>
+
+      <!-- Subtle Coda-style full-width cover ribbon -->
+      <div id="page-cover" class="page-cover kind-page"></div>
 
       <article class="page" id="page">
         <div class="page-head">
-          <small id="kind" class="kind"></small>
-          <div class="title-row">
-            <input id="title" class="title" aria-label="Page title" autocomplete="off">
+          <div class="page-icon-row">
+            <div id="page-icon" class="page-icon" aria-hidden="true"></div>
             <div id="day-nav" class="day-nav" hidden>
-              <button type="button" id="prev-day" class="icon-btn" title="Previous day" aria-label="Previous day">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+              <button type="button" id="prev-day" class="pill-btn" title="Previous day" aria-label="Previous day">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                <span>Prev</span>
               </button>
-              <button type="button" id="next-day" class="icon-btn" title="Next day" aria-label="Next day">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              <button type="button" id="next-day" class="pill-btn" title="Next day" aria-label="Next day">
+                <span>Next</span>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
               </button>
             </div>
           </div>
+
+          <div class="title-row">
+            <input id="title" class="title" aria-label="Page title" autocomplete="off">
+          </div>
           <small id="subtitle" class="subtitle"></small>
+
+          <!-- Structured Coda-style metadata + inline action bar -->
+          <div class="doc-meta-bar">
+            <span id="kind" class="meta-pill kind-pill">Page</span>
+            <button type="button" id="meta-tasks" class="meta-pill tasks-pill" hidden></button>
+            <div class="meter" id="meter" title="Pages are finite on purpose (300 lines max)">
+              <div class="bar"><span></span></div>
+              <small></small>
+            </div>
+            <span class="meta-spacer"></span>
+            <div class="toolbar format-bar" role="group" aria-label="Insert or format line">
+              <button type="button" id="today" class="fmt-btn">Today</button>
+              <button type="button" id="make-task" class="fmt-btn" title="Task ([] then space)">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="4" width="16" height="16" rx="3"/><path d="m9 12 2 2 4-4"/>
+                </svg>
+                <span>Task</span>
+              </button>
+              <button type="button" id="make-bullet" class="fmt-btn" title="Bullet (- then space)">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <circle cx="5" cy="7" r="1.4" fill="currentColor"/><path d="M10 7h10"/>
+                  <circle cx="5" cy="12" r="1.4" fill="currentColor"/><path d="M10 12h10"/>
+                  <circle cx="5" cy="17" r="1.4" fill="currentColor"/><path d="M10 17h10"/>
+                </svg>
+                <span>List</span>
+              </button>
+              <button type="button" id="make-heading" class="fmt-btn" title="Heading (# then space)">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 5v14M18 5v14M6 12h12"/>
+                </svg>
+                <span>Heading</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         <div id="doc"></div>
@@ -330,6 +364,10 @@
     </main>
 
     <aside id="panel">
+      <div class="panel-head">
+        <span>Page details</span>
+        <button type="button" id="panel-close" class="icon-btn" aria-label="Close panel">✕</button>
+      </div>
       <div class="panel-section">
         <h2>Open tasks on this page</h2>
         <div id="page-tasks"></div>
@@ -348,10 +386,10 @@
         <h3>New page</h3>
         <button type="button" class="icon-btn modal-close" data-close aria-label="Close">✕</button>
       </div>
-      <p class="modal-desc">Name a project, meeting series, or topic for your team.</p>
+      <p class="modal-desc">Create a structured doc for a project, meeting series, or team topic.</p>
       <div class="field">
         <label for="new-page-title">Page title</label>
-        <input id="new-page-title" required maxlength="200" placeholder="e.g. Q1 Roadmap">
+        <input id="new-page-title" required maxlength="200" placeholder="e.g. Q1 Product Roadmap">
       </div>
       <div class="modal-actions">
         <button type="button" class="ghost" data-close>Cancel</button>
@@ -363,18 +401,18 @@
   <dialog id="modal-new-team" class="modal">
     <form id="form-new-team" method="dialog">
       <div class="modal-head">
-        <h3>Create a team</h3>
+        <h3>Create workspace</h3>
         <button type="button" class="icon-btn modal-close" data-close aria-label="Close">✕</button>
       </div>
-      <p class="modal-desc">Start a separate private workspace with its own pages, tasks, and members.</p>
+      <p class="modal-desc">Launch a separate private workspace with its own pages, tasks, and team members.</p>
       <div id="new-team-error" class="form-error" hidden></div>
       <div class="field">
-        <label for="new-team-name">Team name</label>
-        <input id="new-team-name" required maxlength="80" placeholder="e.g. Design Studio">
+        <label for="new-team-name">Workspace name</label>
+        <input id="new-team-name" required maxlength="80" placeholder="e.g. Design Systems">
       </div>
       <div class="modal-actions">
         <button type="button" class="ghost" data-close>Cancel</button>
-        <button type="submit" class="primary">Create team</button>
+        <button type="submit" class="primary">Create workspace</button>
       </div>
     </form>
   </dialog>
@@ -384,7 +422,7 @@
       <h3>Invite teammates</h3>
       <button type="button" class="icon-btn modal-close" data-close aria-label="Close">✕</button>
     </div>
-    <p class="modal-desc">Generate a private invite link for <strong id="invite-team-name">your team</strong>. Links expire after 7 days and can be revoked anytime.</p>
+    <p class="modal-desc">Generate a private invite link for <strong id="invite-team-name">your workspace</strong>. Links expire after 7 days and can be revoked anytime.</p>
 
     <div class="invite-create-row">
       <button type="button" id="btn-create-invite" class="primary">Generate invite link</button>
@@ -423,7 +461,7 @@
         <label for="profile-name">Display name</label>
         <div class="inline-submit">
           <input id="profile-name" type="text" required maxlength="60">
-          <button type="submit">Save name</button>
+          <button type="submit">Save</button>
         </div>
       </div>
     </form>
