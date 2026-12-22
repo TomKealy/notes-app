@@ -165,7 +165,7 @@ function setAuthMode(mode) {
 
   $('field-name').hidden = !reg;
   $('auth-name').required = reg;
-  $('pw-hint').hidden = !reg;
+  $('pw-strength').hidden = !reg;
   $('auth-password').autocomplete = reg ? 'new-password' : 'current-password';
 
   const needTeam = reg && !pendingInviteToken;
@@ -174,6 +174,7 @@ function setAuthMode(mode) {
 
   $('auth-error').hidden = true;
   if (reg) {
+    updatePasswordStrength($('auth-password').value);
     $('auth-submit').textContent = pendingInviteInfo
       ? `Create account & join ${pendingInviteInfo.teamName}`
       : 'Create account & workspace';
@@ -183,6 +184,45 @@ function setAuthMode(mode) {
       : 'Sign in';
   }
 }
+
+function updatePasswordStrength(pw) {
+  const wrap = $('pw-strength');
+  const fill = $('pw-strength-fill');
+  const label = $('pw-strength-label');
+  wrap.classList.remove('fair', 'strong');
+  if (!pw) {
+    fill.style.width = '0%';
+    label.textContent = 'Use 12+ chars, or 8+ with letters & numbers';
+    return;
+  }
+  const hasLetter = /[a-zA-Z]/.test(pw);
+  const hasNumOrSym = /[^a-zA-Z]/.test(pw);
+  if (pw.length >= 12 || (pw.length >= 10 && hasLetter && hasNumOrSym)) {
+    wrap.classList.add('strong');
+    fill.style.width = '100%';
+    label.textContent = 'Strong password';
+  } else if (pw.length >= 8 && hasLetter && hasNumOrSym) {
+    wrap.classList.add('fair');
+    fill.style.width = '66%';
+    label.textContent = 'Good — 12+ chars makes it even stronger';
+  } else {
+    fill.style.width = '30%';
+    label.textContent = 'Too weak — add more characters or a number/symbol';
+  }
+}
+
+$('auth-password').addEventListener('input', (e) => {
+  if (authMode === 'register') updatePasswordStrength(e.target.value);
+});
+
+function focusAuth(mode) {
+  setAuthMode(mode);
+  $('auth-card-anchor').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(() => (mode === 'register' ? $('auth-name') : $('auth-email')).focus(), 200);
+}
+$('nav-signin-btn').onclick = () => focusAuth('login');
+$('nav-signup-btn').onclick = () => focusAuth('register');
+$('footer-signup-btn').onclick = () => focusAuth('register');
 
 $('tab-login').onclick = () => setAuthMode('login');
 $('tab-register').onclick = () => setAuthMode('register');
@@ -225,7 +265,9 @@ function showAuthScreen({ inviteToken = null, inviteInfo = null } = {}) {
 
   $('app-shell').hidden = true;
   $('auth-screen').hidden = false;
-  document.title = 'Sign in · Leafnotes';
+  if (!inviteToken && location.hash) history.replaceState(null, '', '/');
+  window.scrollTo(0, 0);
+  document.title = 'Leafnotes — Team notes, dates, and tasks';
 }
 
 $('auth-form').onsubmit = async (e) => {
@@ -247,10 +289,11 @@ $('auth-form').onsubmit = async (e) => {
 
     const data = await post(endpoint, payload);
     $('auth-password').value = '';
+    const joinedViaInvite = !!pendingInviteToken;
     clearInvitePath();
     pendingInviteToken = null;
     pendingInviteInfo = null;
-    enterWorkspace(data);
+    enterWorkspace(data, { firstTime: !!data.isNewUser, startOnGuide: !!data.isNewUser && !joinedViaInvite });
   } catch (err) {
     showAuthError(err.message);
   } finally {
@@ -287,7 +330,7 @@ function renderTeamChrome() {
   }
 }
 
-function enterWorkspace(sessionData) {
+function enterWorkspace(sessionData, { firstTime = false, startOnGuide = false } = {}) {
   applySessionData(sessionData);
   $('auth-screen').hidden = true;
   $('app-shell').hidden = false;
@@ -296,7 +339,13 @@ function enterWorkspace(sessionData) {
   refreshUsers();
   refreshPages();
   refreshActivity();
+  if (startOnGuide) {
+    location.hash = `#/${encodeURIComponent('Getting Started')}`;
+  }
   loadRoute();
+  if (firstTime) {
+    openOnboardingModal(0);
+  }
 }
 
 async function switchTeam(teamId) {
@@ -778,7 +827,39 @@ $('invite-list').addEventListener('click', async (e) => {
   }
 });
 
-// Account & Security modal
+// Account & Security modal (with live active sessions)
+async function loadSessionsList() {
+  const el = $('session-list');
+  try {
+    const { sessions } = await get('/api/auth/sessions');
+    el.innerHTML = sessions.map((s) =>
+      `<div class="session-row">`
+      + `<div class="session-row-meta">`
+      + `<strong>${esc(s.device)}</strong>`
+      + `<small>${s.ip ? `${esc(s.ip)} · ` : ''}Active ${ago(s.lastSeenAt)}</small>`
+      + `</div>`
+      + (s.current
+        ? '<span class="session-current">Current</span>'
+        : `<button type="button" class="ghost danger" data-revoke-session="${esc(s.id)}">Revoke</button>`)
+      + `</div>`
+    ).join('') || '<p class="empty">No active sessions.</p>';
+  } catch {
+    el.innerHTML = '<p class="empty">Could not load active sessions.</p>';
+  }
+}
+
+$('session-list').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-revoke-session]');
+  if (!btn) return;
+  try {
+    await post('/api/auth/sessions/revoke', { id: btn.dataset.revokeSession });
+    await loadSessionsList();
+    toast('Session revoked.');
+  } catch (err) {
+    toast(err.message);
+  }
+});
+
 $('account-btn').onclick = () => {
   if (!S.me) return;
   $('account-msg').hidden = true;
@@ -788,6 +869,55 @@ $('account-btn').onclick = () => {
   $('pw-current').value = '';
   $('pw-new').value = '';
   $('modal-account').showModal();
+  loadSessionsList();
+};
+
+// Interactive onboarding / quick guide modal
+function setOnboardingStep(step) {
+  document.querySelectorAll('[data-ob-step]').forEach((el) => {
+    el.hidden = Number(el.dataset.obStep) !== step;
+  });
+  document.querySelectorAll('[data-ob-dot]').forEach((el) => {
+    el.classList.toggle('active', Number(el.dataset.obDot) === step);
+  });
+}
+
+function openOnboardingModal(step = 0) {
+  $('ob-invite-out').hidden = true;
+  setOnboardingStep(step);
+  $('modal-onboarding').showModal();
+}
+
+$('guide-btn').onclick = () => openOnboardingModal(0);
+$('ob-next-1').onclick = () => setOnboardingStep(1);
+$('ob-back-1').onclick = () => setOnboardingStep(0);
+$('ob-next-2').onclick = () => setOnboardingStep(2);
+$('ob-back-2').onclick = () => setOnboardingStep(1);
+
+$('ob-create-invite').onclick = async () => {
+  const btn = $('ob-create-invite');
+  btn.disabled = true;
+  try {
+    const { url } = await post('/api/teams/invites', {});
+    $('ob-invite-url').value = url;
+    $('ob-invite-out').hidden = false;
+    $('ob-invite-url').select();
+    copyText(url, 'Invite link copied!');
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+};
+$('ob-copy-invite').onclick = () => copyText($('ob-invite-url').value, 'Invite link copied!');
+
+$('ob-start-guide').onclick = () => {
+  $('modal-onboarding').close();
+  navigate('Getting Started');
+};
+$('ob-start-today').onclick = () => {
+  $('modal-onboarding').close();
+  navigate(isoDate());
 };
 
 function showAccountFeedback(type, msg) {

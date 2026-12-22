@@ -3,151 +3,261 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Leafnotes — All-in-one team notebook</title>
+  <title>Leafnotes — Team notes, dates, and tasks</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,600;9..40,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <!-- ==================== AUTH SCREEN (Coda-inspired Hero + Card) ==================== -->
+  <!-- ==================== MARKETING LANDING + AUTH SCREEN ==================== -->
   <section id="auth-screen" class="auth-screen" hidden>
-    <div class="auth-stage">
-      <div class="auth-showcase">
-        <div class="auth-brand">
+    <header class="landing-nav">
+      <div class="landing-nav-inner">
+        <a href="#top" class="auth-brand nav-brand">
           <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M19 5C11.5 5 6.5 9.5 5.5 18.5C14.5 17.5 19 12.5 19 5Z"/>
               <path d="M5.5 18.5 13 11"/>
             </svg>
           </span>
           <span class="brand-word">Leafnotes</span>
+        </a>
+
+        <nav class="landing-links" aria-label="Page sections">
+          <a href="#why-docs">Why docs</a>
+          <a href="#how-it-works">How it works</a>
+          <a href="#security">Security</a>
+        </nav>
+
+        <div class="landing-nav-cta">
+          <button type="button" id="nav-signin-btn" class="ghost-btn">Sign in</button>
+          <button type="button" id="nav-signup-btn" class="primary">Create workspace</button>
         </div>
+      </div>
+    </header>
 
-        <h1 class="auth-hero">A calmer, sharper notebook for your whole team.</h1>
-        <p class="auth-lead">
-          Write like a clean document, link meetings with instant page chips, and track every teammate's tasks live—without the noise.
-        </p>
+    <!-- Hero + Above-the-Fold Auth -->
+    <div id="top" class="landing-hero-wrap">
+      <div class="auth-stage">
+        <div class="auth-showcase">
+          <div class="hero-eyebrow">Shared team notes</div>
+          <h1 class="auth-hero">Project management works better in docs.</h1>
+          <p class="auth-lead">
+            Most meetings already happen in a shared doc on the big screen. Leafnotes gives your team <strong>dates, notes, and tasks</strong> on one page, linked together live across every project and teammate.
+          </p>
 
-        <!-- Leafnotes product preview window -->
-        <div class="preview-window" aria-hidden="true">
-          <div class="pw-bar">
-            <div class="pw-dots"><span></span><span></span><span></span></div>
-            <div class="pw-crumb">Atelier Studio / <strong>Autumn Release</strong></div>
-            <div class="pw-live">
-              <span class="pw-av" style="--c:#4a6741">AM</span>
-              <span class="pw-av" style="--c:#9f6a1c">SK</span>
-              <span class="pw-sync-dot"></span>
+          <div class="hero-pills" aria-hidden="true">
+            <span><strong>Dates</strong> daily logs</span>
+            <span><strong>Notes</strong> next to tasks</span>
+            <span><strong>Tasks</strong> @assigned live</span>
+            <span><strong>300 lines</strong> max per page</span>
+          </div>
+
+          <!-- Leafnotes product preview window -->
+          <div class="preview-window" aria-hidden="true">
+            <div class="pw-bar">
+              <div class="pw-dots"><span></span><span></span><span></span></div>
+              <div class="pw-crumb">Atelier Studio / <strong>Autumn Release</strong></div>
+              <div class="pw-live">
+                <span class="pw-av" style="--c:#4a6741">AM</span>
+                <span class="pw-av" style="--c:#9f6a1c">SK</span>
+                <span class="pw-sync-dot"></span>
+              </div>
+            </div>
+            <div class="pw-cover"></div>
+            <div class="pw-body">
+              <div class="pw-doc-head">
+                <span class="pw-doc-icon">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/>
+                  </svg>
+                </span>
+                <div>
+                  <div class="pw-doc-title">Autumn Release</div>
+                  <div class="pw-doc-meta">Synced live · Linked from <span class="pw-chip-date">Mon, Dec 21</span></div>
+                </div>
+              </div>
+
+              <div class="pw-table">
+                <div class="pw-row pw-row-head">
+                  <span>Notes &amp; tasks</span>
+                  <span>Owner</span>
+                  <span>Status</span>
+                </div>
+                <div class="pw-row">
+                  <span class="pw-task"><span class="pw-chk on"></span>Finalize launch page typography</span>
+                  <span><span class="pw-chip-person">@alex</span></span>
+                  <span><span class="pw-status done">Done</span></span>
+                </div>
+                <div class="pw-row">
+                  <span class="pw-task"><span class="pw-chk"></span>Pull decisions from <span class="pw-chip-page">Weekly Sync</span></span>
+                  <span><span class="pw-chip-person">@sam</span></span>
+                  <span><span class="pw-status prog">Open</span></span>
+                </div>
+                <div class="pw-row">
+                  <span class="pw-task"><span class="pw-chk"></span>Share checklist before standup</span>
+                  <span><span class="pw-chip-person">@alex</span></span>
+                  <span><span class="pw-status todo">Today</span></span>
+                </div>
+              </div>
             </div>
           </div>
-          <div class="pw-cover"></div>
-          <div class="pw-body">
-            <div class="pw-doc-head">
-              <span class="pw-doc-icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/>
-                </svg>
-              </span>
-              <div>
-                <div class="pw-doc-title">Autumn Release</div>
-                <div class="pw-doc-meta">Synced live · Linked from <span class="pw-chip-date">Mon, Dec 21</span></div>
-              </div>
+        </div>
+
+        <div class="auth-card-wrap" id="auth-card-anchor">
+          <div class="auth-card">
+            <div id="invite-banner" class="invite-banner" hidden>
+              <div class="invite-eyebrow">Workspace invitation</div>
+              <div class="invite-summary" id="invite-summary"></div>
             </div>
 
-            <div class="pw-table">
-              <div class="pw-row pw-row-head">
-                <span>Action items</span>
-                <span>Owner</span>
-                <span>Status</span>
-              </div>
-              <div class="pw-row">
-                <span class="pw-task"><span class="pw-chk on"></span>Finalize launch page typography</span>
-                <span><span class="pw-chip-person">@alex</span></span>
-                <span><span class="pw-status done">Done</span></span>
-              </div>
-              <div class="pw-row">
-                <span class="pw-task"><span class="pw-chk"></span>Review notes from <span class="pw-chip-page">Weekly Sync</span></span>
-                <span><span class="pw-chip-person">@sam</span></span>
-                <span><span class="pw-status prog">In progress</span></span>
-              </div>
-              <div class="pw-row">
-                <span class="pw-task"><span class="pw-chk"></span>Publish release checklist</span>
-                <span><span class="pw-chip-person">@alex</span></span>
-                <span><span class="pw-status todo">Up next</span></span>
-              </div>
+            <div class="auth-tabs" role="tablist">
+              <button type="button" id="tab-login" class="auth-tab active" role="tab" aria-selected="true">Sign in</button>
+              <button type="button" id="tab-register" class="auth-tab" role="tab" aria-selected="false">Create account</button>
             </div>
+
+            <div id="auth-error" class="form-error" role="alert" hidden></div>
+
+            <form id="auth-form" class="auth-form" novalidate>
+              <div class="field" id="field-name" hidden>
+                <label for="auth-name">Full name</label>
+                <input id="auth-name" name="name" type="text" autocomplete="name" placeholder="Alex Murphy">
+              </div>
+
+              <div class="field">
+                <label for="auth-email">Work email</label>
+                <input id="auth-email" name="email" type="email" required autocomplete="email" placeholder="alex@company.com">
+              </div>
+
+              <div class="field">
+                <label for="auth-password">Password</label>
+                <div class="pw-wrap">
+                  <input id="auth-password" name="password" type="password" required autocomplete="current-password" placeholder="At least 8 characters">
+                  <button type="button" id="pw-toggle" class="icon-btn pw-toggle" aria-label="Show password" title="Show password">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                  </button>
+                </div>
+                <div id="pw-strength" class="pw-strength" hidden>
+                  <div class="pw-strength-bar"><span id="pw-strength-fill"></span></div>
+                  <small id="pw-strength-label">Use 12+ chars, or 8+ with letters &amp; numbers</small>
+                </div>
+              </div>
+
+              <div class="field" id="field-team" hidden>
+                <label for="auth-team">Workspace name</label>
+                <input id="auth-team" name="teamName" type="text" placeholder="e.g. Acme Product">
+                <small class="field-hint">Invite teammates with a private link once inside.</small>
+              </div>
+
+              <button type="submit" id="auth-submit" class="primary auth-submit">Sign in</button>
+            </form>
+
+            <p class="auth-footnote">
+              scrypt password hashing · HttpOnly sessions · private workspaces
+            </p>
           </div>
         </div>
       </div>
+    </div>
 
-      <div class="auth-card-wrap">
-        <div class="auth-card">
-          <div class="auth-brand mobile-only">
-            <span class="brand-mark" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M19 5C11.5 5 6.5 9.5 5.5 18.5C14.5 17.5 19 12.5 19 5Z"/>
-                <path d="M5.5 18.5 13 11"/>
-              </svg>
-            </span>
-            <span class="brand-word">Leafnotes</span>
+    <!-- Section 2: Why docs -->
+    <div id="why-docs" class="landing-section">
+      <div class="landing-inner">
+        <div class="section-kicker">Why docs</div>
+        <h2 class="landing-h2">Why a doc instead of a ticket tracker</h2>
+        <p class="landing-sub">
+          Ticket trackers are built for reporting numbers upward. A shared doc is built for the people in the meeting deciding what happens next.
+        </p>
+
+        <div class="pillar-grid">
+          <div class="pillar-card">
+            <h3>Keep notes next to tasks</h3>
+            <p>
+              A one-line task title makes no sense two weeks later. Keeping meeting notes and decisions right above the checkboxes gives you the context when it is time to do the work.
+            </p>
           </div>
-
-          <div id="invite-banner" class="invite-banner" hidden>
-            <div class="invite-eyebrow">Workspace invitation</div>
-            <div class="invite-summary" id="invite-summary"></div>
+          <div class="pillar-card">
+            <h3>Pages stop at 300 lines</h3>
+            <p>
+              Infinite backlogs fill up with three-year-old tickets nobody reads. A page limit encourages brevity and makes it obvious when to start a new doc.
+            </p>
           </div>
-
-          <div class="auth-tabs" role="tablist">
-            <button type="button" id="tab-login" class="auth-tab active" role="tab" aria-selected="true">Sign in</button>
-            <button type="button" id="tab-register" class="auth-tab" role="tab" aria-selected="false">Create account</button>
+          <div class="pillar-card">
+            <h3>Links do the organising</h3>
+            <p>
+              Tag <code>@alex</code> on a task and it appears on their page. Add today’s date heading to a project doc and that meeting shows up on your team’s daily log.
+            </p>
           </div>
+        </div>
+      </div>
+    </div>
 
-          <div id="auth-error" class="form-error" role="alert" hidden></div>
+    <!-- Section 3: How it works -->
+    <div id="how-it-works" class="landing-section landing-tinted">
+      <div class="landing-inner">
+        <div class="section-kicker">How it works</div>
+        <h2 class="landing-h2">Three shortcuts to learn</h2>
+        <div class="syntax-grid">
+          <div class="syntax-card">
+            <div class="syntax-code">[] Send minutes @alex</div>
+            <h4>Assign tasks inline</h4>
+            <p>Type <code>[]</code> for a task and mention <code>@teammate</code>. They can tick it off from their own page, and it updates in the meeting doc too.</p>
+          </div>
+          <div class="syntax-card">
+            <div class="syntax-code">[[2026-12-22]]</div>
+            <h4>Link meetings to dates</h4>
+            <p>Click <strong>+ Today’s heading</strong> on any project page. That section automatically appears under linked references on today’s daily note.</p>
+          </div>
+          <div class="syntax-card">
+            <div class="syntax-code">[[Roadmap]] &amp; ((embed))</div>
+            <h4>Connect pages and lines</h4>
+            <p>Wrap any topic in <code>[[brackets]]</code> to link or create a page, or embed a synced copy of any line with <code>((ref))</code>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
 
-          <form id="auth-form" class="auth-form" novalidate>
-            <div class="field" id="field-name" hidden>
-              <label for="auth-name">Full name</label>
-              <input id="auth-name" name="name" type="text" autocomplete="name" placeholder="Alex Murphy">
-            </div>
+    <!-- Section 4: Security & Bottom CTA -->
+    <div id="security" class="landing-section">
+      <div class="landing-inner">
+        <div class="section-kicker">Security</div>
+        <h2 class="landing-h2">Private workspaces for your team</h2>
+        <div class="security-grid">
+          <div class="sec-item">
+            <strong>Hashed passwords</strong>
+            <span>Stored with scrypt (N=32768) and random per-user salts, verified in constant time.</span>
+          </div>
+          <div class="sec-item">
+            <strong>HttpOnly sessions</strong>
+            <span>Opaque session tokens hashed in SQLite, rotated on password change, with per-device revocation.</span>
+          </div>
+          <div class="sec-item">
+            <strong>Workspace isolation</strong>
+            <span>Every page, search query, backlink, and WebSocket room is scoped strictly to your team.</span>
+          </div>
+          <div class="sec-item">
+            <strong>Abuse protection</strong>
+            <span>Account lockouts, rate limits, CSRF origin checks, Content Security Policy, and bounded WebSockets.</span>
+          </div>
+        </div>
 
-            <div class="field">
-              <label for="auth-email">Work email</label>
-              <input id="auth-email" name="email" type="email" required autocomplete="email" placeholder="alex@company.com">
-            </div>
-
-            <div class="field">
-              <label for="auth-password">Password</label>
-              <div class="pw-wrap">
-                <input id="auth-password" name="password" type="password" required autocomplete="current-password" placeholder="At least 8 characters">
-                <button type="button" id="pw-toggle" class="icon-btn pw-toggle" aria-label="Show password" title="Show password">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
-                    <circle cx="12" cy="12" r="3"/>
-                  </svg>
-                </button>
-              </div>
-              <small id="pw-hint" class="field-hint" hidden>Minimum 8 characters.</small>
-            </div>
-
-            <div class="field" id="field-team" hidden>
-              <label for="auth-team">Workspace name</label>
-              <input id="auth-team" name="teamName" type="text" placeholder="e.g. Acme Product">
-              <small class="field-hint">Invite teammates with a private link once inside.</small>
-            </div>
-
-            <button type="submit" id="auth-submit" class="primary auth-submit">Sign in</button>
-          </form>
-
-          <p class="auth-footnote">
-            Protected with scrypt password hashing &amp; HttpOnly session cookies.
-          </p>
+        <div class="landing-footer-cta">
+          <div>
+            <h3>Start a workspace for your team</h3>
+            <p>Sign up with your email and share an invite link with your teammates.</p>
+          </div>
+          <button type="button" id="footer-signup-btn" class="primary">Create workspace</button>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ==================== APP WORKSPACE (Coda-inspired Architecture) ==================== -->
+  <!-- ==================== APP WORKSPACE ==================== -->
   <div id="app-shell" class="app-shell" hidden>
     <div id="sidebar-backdrop" class="backdrop" hidden></div>
 
@@ -224,6 +334,11 @@
             <small id="me-handle"></small>
           </span>
         </button>
+        <button type="button" id="guide-btn" class="icon-btn" title="Quick guide & shortcuts" aria-label="Quick guide">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4"/><circle cx="12" cy="17.5" r=".6" fill="currentColor"/>
+          </svg>
+        </button>
         <button type="button" id="theme-toggle" class="icon-btn" title="Switch light / dark theme" aria-label="Toggle theme">
           <svg class="ico-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
@@ -295,7 +410,6 @@
         This page has reached its 300-line limit. <button type="button" id="full-new" class="inline-btn">Create a fresh page</button>
       </div>
 
-      <!-- Subtle Coda-style full-width cover ribbon -->
       <div id="page-cover" class="page-cover kind-page"></div>
 
       <article class="page" id="page">
@@ -319,7 +433,6 @@
           </div>
           <small id="subtitle" class="subtitle"></small>
 
-          <!-- Structured Coda-style metadata + inline action bar -->
           <div class="doc-meta-bar">
             <span id="kind" class="meta-pill kind-pill">Page</span>
             <button type="button" id="meta-tasks" class="meta-pill tasks-pill" hidden></button>
@@ -380,6 +493,71 @@
   </div>
 
   <!-- ==================== MODALS ==================== -->
+
+  <!-- Interactive First-Time Onboarding & Quick Guide -->
+  <dialog id="modal-onboarding" class="modal modal-wide">
+    <div class="onboard-progress">
+      <span class="ob-dot active" data-ob-dot="0"></span>
+      <span class="ob-dot" data-ob-dot="1"></span>
+      <span class="ob-dot" data-ob-dot="2"></span>
+      <button type="button" class="icon-btn modal-close ob-close" data-close aria-label="Close">✕</button>
+    </div>
+
+    <div class="ob-step" data-ob-step="0">
+      <div class="section-kicker">Welcome to Leafnotes</div>
+      <h3 class="ob-title">How writing works</h3>
+      <p class="modal-desc">Start typing on any page. These shortcuts turn plain lines into tasks, links, and headings.</p>
+      <div class="ob-shortcuts">
+        <div class="ob-row"><code>[] </code><span>Task (press <code>⌘/Ctrl+Enter</code> to tick it off)</span></div>
+        <div class="ob-row"><code>- </code><span>Bullet item (<code>Tab</code> / <code>Shift+Tab</code> to indent)</span></div>
+        <div class="ob-row"><code># </code><span>Section heading</span></div>
+        <div class="ob-row"><code>[[Page]]</code><span>Link to a page, creating it if it does not exist</span></div>
+        <div class="ob-row"><code>@name</code><span>Assign a task to a teammate’s page</span></div>
+        <div class="ob-row"><code>⌘K</code><span>Find or create a page</span></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="ghost" data-close>Skip</button>
+        <button type="button" id="ob-next-1" class="primary">Next: Invite teammates →</button>
+      </div>
+    </div>
+
+    <div class="ob-step" data-ob-step="1" hidden>
+      <div class="section-kicker">Step 2 of 3</div>
+      <h3 class="ob-title">Invite your team</h3>
+      <p class="modal-desc">Edits sync live, and a line locks while someone is typing in it so nobody overwrites each other. Share an invite link whenever you are ready.</p>
+      <div class="ob-invite-box">
+        <button type="button" id="ob-create-invite" class="primary">Generate &amp; copy invite link</button>
+        <div id="ob-invite-out" class="copy-row" hidden>
+          <input id="ob-invite-url" type="text" readonly>
+          <button type="button" id="ob-copy-invite">Copy</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="ob-back-1" class="ghost">← Back</button>
+        <button type="button" id="ob-next-2" class="primary">Next →</button>
+      </div>
+    </div>
+
+    <div class="ob-step" data-ob-step="2" hidden>
+      <div class="section-kicker">Step 3 of 3</div>
+      <h3 class="ob-title">Pick your starting page</h3>
+      <p class="modal-desc">Try the sample checklist page, or open today’s daily note.</p>
+      <div class="ob-choices">
+        <button type="button" id="ob-start-guide" class="ob-choice">
+          <strong>Getting Started checklist</strong>
+          <span>A short sample page with tasks and a link to today’s log.</span>
+        </button>
+        <button type="button" id="ob-start-today" class="ob-choice">
+          <strong>Today’s daily note</strong>
+          <span>A blank page for today’s meetings, notes, and tasks.</span>
+        </button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="ob-back-2" class="ghost">← Back</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="modal-new-page" class="modal">
     <form id="form-new-page" method="dialog">
       <div class="modal-head">
@@ -474,13 +652,14 @@
       </div>
       <div class="field">
         <label for="pw-new">New password</label>
-        <input id="pw-new" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+        <input id="pw-new" type="password" required minlength="8" autocomplete="new-password" placeholder="12+ chars, or 8+ with letters &amp; numbers">
       </div>
       <button type="submit">Update password</button>
     </form>
 
     <div class="modal-block sessions-block">
-      <h4>Sessions</h4>
+      <h4>Active sessions &amp; devices</h4>
+      <div id="session-list" class="session-list"></div>
       <div class="session-actions">
         <button type="button" id="btn-logout">Sign out</button>
         <button type="button" id="btn-logout-all" class="ghost danger">Sign out of all devices</button>

@@ -9,6 +9,7 @@ import {
   SESSION_COOKIE,
   SESSION_TTL_MS,
   clearSessionCookie,
+  createAccountLockout,
   createRateLimiter,
   generateToken,
   hashPassword,
@@ -16,6 +17,7 @@ import {
   normalizeEmail,
   parseCookies,
   sessionCookie,
+  summarizeUserAgent,
   validatePassword,
   verifyPassword,
 } from './auth.js';
@@ -23,10 +25,12 @@ import { AppError, openStore } from './store.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_BODY_BYTES = 64 * 1024;
+const MAX_WS_PAYLOAD_BYTES = 32 * 1024;
+const MAX_WS_CONNS_PER_USER = 20;
 
-// Pre-computed valid scrypt hash used for constant-time fallback when an email is not found.
+// Pre-computed valid scrypt hash (N=32768) used for constant-time fallback when an email is not found.
 const DUMMY_PASSWORD_HASH =
-  'scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
+  'scrypt$32768$8$1$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -55,16 +59,29 @@ function clientIp(req) {
 }
 
 function sameOriginCheck(req) {
-  const origin = req.headers.origin;
-  if (!origin) return true;
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
-  if (!host) return false;
-  try {
-    const parsed = new URL(origin);
-    return parsed.host.toLowerCase() === String(host).split(',')[0].trim().toLowerCase();
-  } catch {
+  // Block cross-site browser requests via Fetch Metadata headers when present.
+  const secFetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {
     return false;
   }
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  const checkUrl = (raw) => {
+    if (!raw) return true;
+    if (!host) return false;
+    try {
+      return new URL(raw).host.toLowerCase() === String(host).split(',')[0].trim().toLowerCase();
+    } catch {
+      return false;
+    }
+  };
+  if (req.headers.origin && !checkUrl(req.headers.origin)) return false;
+  if (!req.headers.origin && req.headers.referer && !checkUrl(req.headers.referer)) return false;
+  return true;
+}
+
+function isJsonContentType(req) {
+  const ct = String(req.headers['content-type'] || '').toLowerCase();
+  return ct.startsWith('application/json');
 }
 
 function securityHeaders(req) {
@@ -72,6 +89,7 @@ function securityHeaders(req) {
     'x-content-type-options': 'nosniff',
     'x-frame-options': 'DENY',
     'referrer-policy': 'same-origin',
+    'cross-origin-opener-policy': 'same-origin',
     'permissions-policy': 'camera=(), microphone=(), geolocation=()',
     'content-security-policy': [
       "default-src 'self'",
@@ -80,6 +98,7 @@ function securityHeaders(req) {
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data:",
       "connect-src 'self' ws: wss:",
+      "object-src 'none'",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -102,7 +121,7 @@ async function readJsonBody(req) {
   if (!total) return {};
   try {
     const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
   } catch {
     throw new AppError('bad', 'Invalid JSON body.', 400);
   }
@@ -128,7 +147,12 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
     mkdirSync(path.dirname(dbFile), { recursive: true });
   }
   const store = openStore(dbFile);
-  const authLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 25 });
+
+  // Separate limiters for each abuse surface
+  const registerLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 12 });
+  const loginIpLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 25 });
+  const passwordLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 10 });
+  const loginLockout = createAccountLockout({ maxFailures: 5, lockMs: 5 * 60 * 1000 });
 
   function getSessionFromReq(req) {
     const cookies = parseCookies(req.headers.cookie);
@@ -145,7 +169,7 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
 
   function requireTeam(req) {
     const session = requireAuth(req);
-    if (!session.activeTeam) throw new AppError('no_team', 'Create or join a team first.', 400);
+    if (!session.activeTeam) throw new AppError('no_team', 'Create or join a workspace first.', 400);
     return { session, teamId: session.activeTeam.id };
   }
 
@@ -161,7 +185,6 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
   }
 
   async function serveStatic(req, pathname, res) {
-    // Allow clean invite URLs like /invite/<token> to load the SPA.
     const cleanPath = pathname.startsWith('/invite/') ? '/' : pathname;
     const prefix = cleanPath.startsWith('/shared/') ? '/shared/' : '/';
     const base = STATIC_DIRS[prefix];
@@ -236,12 +259,22 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
     broadcastTeam(teamId, { t: 'blocks', by, upserts, deletes, linked: [...linked] });
   }
 
-  function checkLimit(req, keySuffix) {
+  function enforceLimiter(limiter, key) {
     if (!enableRateLimit) return;
-    const res = authLimiter.check(`${clientIp(req)}:${keySuffix}`);
+    const res = limiter.check(key);
     if (!res.allowed) {
       throw new AppError('rate_limited', `Too many attempts. Please wait ${res.retryAfterSec}s and try again.`, 429);
     }
+  }
+
+  function issueSession(req, userId, activeTeamId) {
+    const rawToken = generateToken(32);
+    const tokenHash = hashToken(rawToken);
+    store.createSession(userId, activeTeamId, tokenHash, SESSION_TTL_MS, {
+      userAgent: summarizeUserAgent(req.headers['user-agent']),
+      ip: clientIp(req),
+    });
+    return { rawToken, tokenHash, session: store.getSession(tokenHash) };
   }
 
   // ---------- HTTP API routes ----------
@@ -260,10 +293,17 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
       return serveStatic(req, pathname, res);
     }
 
-    // CSRF origin check for state-changing requests.
-    if (method !== 'GET' && method !== 'HEAD' && !sameOriginCheck(req)) {
-      return send(req, res, 403, { error: 'Cross-origin request blocked.', code: 'csrf' });
+    // Defense-in-depth CSRF protection for all state-changing API calls.
+    if (method !== 'GET' && method !== 'HEAD') {
+      if (!sameOriginCheck(req)) {
+        return send(req, res, 403, { error: 'Cross-origin request blocked.', code: 'csrf' });
+      }
+      if (!isJsonContentType(req)) {
+        return send(req, res, 415, { error: 'Content-Type must be application/json.', code: 'unsupported_media_type' });
+      }
     }
+
+    const ip = clientIp(req);
 
     try {
       // ----- Auth routes -----
@@ -272,14 +312,36 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
         return send(req, res, 200, sessionPayload(session, store));
       }
 
+      if (method === 'GET' && pathname === '/api/auth/sessions') {
+        const session = requireAuth(req);
+        return send(req, res, 200, {
+          sessions: store.listUserSessions(session.user.id, session.tokenHash),
+          audit: store.recentAudit(session.user.id, 10),
+        });
+      }
+
+      if (method === 'POST' && pathname === '/api/auth/sessions/revoke') {
+        const session = requireAuth(req);
+        const body = await readJsonBody(req);
+        const revokedHash = store.deleteSessionById(session.user.id, String(body.id ?? ''));
+        if (revokedHash) {
+          dropSessionSockets(revokedHash);
+          store.recordAudit({ userId: session.user.id, action: 'session_revoked', ip });
+        }
+        return send(req, res, 200, {
+          ok: true,
+          sessions: store.listUserSessions(session.user.id, session.tokenHash),
+        });
+      }
+
       if (method === 'POST' && pathname === '/api/auth/register') {
-        checkLimit(req, 'register');
+        enforceLimiter(registerLimiter, ip);
         const body = await readJsonBody(req);
         const name = String(body.name ?? '').trim();
         const email = normalizeEmail(body.email);
         if (!name) throw new AppError('bad', 'Please enter your name.');
         if (!email) throw new AppError('bad', 'Please enter a valid email address.');
-        const pwErr = validatePassword(body.password);
+        const pwErr = validatePassword(body.password, { email, name });
         if (pwErr) throw new AppError('bad', pwErr);
 
         const inviteToken = String(body.inviteToken ?? '').trim();
@@ -291,40 +353,51 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
             throw new AppError('invalid_invite', 'That invite link is invalid or has expired.', 404);
           }
         } else if (!teamName) {
-          throw new AppError('bad', 'Please enter a team name to create your workspace.');
+          throw new AppError('bad', 'Please enter a workspace name.');
         }
 
-        const passwordHash = await hashPassword(body.password);
+        const passwordHash = await hashPassword(body.password, { email, name });
         const user = store.createUser({ email, passwordHash, name });
         let team;
         if (inviteHash) {
           ({ team } = store.redeemInvite(inviteHash, user.id));
           broadcastTeamUsers(team.id);
+          store.recordAudit({ userId: user.id, teamId: team.id, action: 'invite_redeemed', ip, detail: team.name });
         } else {
           ({ team } = store.createTeam({ name: teamName, userId: user.id, seedWelcome: true }));
         }
 
-        const rawToken = generateToken(32);
-        const tokenHash = hashToken(rawToken);
-        store.createSession(user.id, team.id, tokenHash, SESSION_TTL_MS);
-        const session = store.getSession(tokenHash);
+        const { rawToken, session } = issueSession(req, user.id, team.id);
+        store.recordAudit({ userId: user.id, teamId: team.id, action: 'register', ip, detail: summarizeUserAgent(req.headers['user-agent']) });
 
-        return send(req, res, 201, sessionPayload(session, store), {
+        return send(req, res, 201, { ...sessionPayload(session, store), isNewUser: true }, {
           'set-cookie': sessionCookie(rawToken, { secure: isHttpsRequest(req) }),
         });
       }
 
       if (method === 'POST' && pathname === '/api/auth/login') {
+        enforceLimiter(loginIpLimiter, ip);
         const body = await readJsonBody(req);
         const email = normalizeEmail(body.email);
-        checkLimit(req, `login:${email || 'invalid'}`);
-        const password = String(body.password ?? '');
+        const lockKey = email || `bad:${ip}`;
 
+        if (enableRateLimit) {
+          const lock = loginLockout.isLocked(lockKey);
+          if (lock.locked) {
+            throw new AppError('locked_out', `Too many failed sign-in attempts. Try again in ${Math.ceil(lock.retryAfterSec / 60)} min.`, 429);
+          }
+        }
+
+        const password = String(body.password ?? '');
         const authUser = email ? store.userAuthByEmail(email) : null;
         const ok = await verifyPassword(password, authUser ? authUser.password_hash : DUMMY_PASSWORD_HASH);
         if (!authUser || !ok) {
+          if (enableRateLimit) loginLockout.recordFailure(lockKey);
+          if (authUser) store.recordAudit({ userId: authUser.id, action: 'login_failed', ip });
           throw new AppError('invalid_credentials', 'Incorrect email or password.', 401);
         }
+
+        loginLockout.recordSuccess(lockKey);
 
         let targetTeamId = null;
         const inviteToken = String(body.inviteToken ?? '').trim();
@@ -332,15 +405,14 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
           const { team } = store.redeemInvite(hashToken(inviteToken), authUser.id);
           targetTeamId = team.id;
           broadcastTeamUsers(team.id);
+          store.recordAudit({ userId: authUser.id, teamId: team.id, action: 'invite_redeemed', ip, detail: team.name });
         } else {
           const teams = store.userTeams(authUser.id);
           targetTeamId = teams[0]?.id ?? null;
         }
 
-        const rawToken = generateToken(32);
-        const tokenHash = hashToken(rawToken);
-        store.createSession(authUser.id, targetTeamId, tokenHash, SESSION_TTL_MS);
-        const session = store.getSession(tokenHash);
+        const { rawToken, session } = issueSession(req, authUser.id, targetTeamId);
+        store.recordAudit({ userId: authUser.id, teamId: targetTeamId, action: 'login', ip, detail: summarizeUserAgent(req.headers['user-agent']) });
 
         return send(req, res, 200, sessionPayload(session, store), {
           'set-cookie': sessionCookie(rawToken, { secure: isHttpsRequest(req) }),
@@ -352,6 +424,7 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
         if (session) {
           store.deleteSession(session.tokenHash);
           dropSessionSockets(session.tokenHash);
+          store.recordAudit({ userId: session.user.id, action: 'logout', ip });
         }
         return send(req, res, 200, { ok: true }, {
           'set-cookie': clearSessionCookie({ secure: isHttpsRequest(req) }),
@@ -362,6 +435,7 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
         const session = requireAuth(req);
         store.deleteUserSessions(session.user.id);
         dropUserSockets(session.user.id);
+        store.recordAudit({ userId: session.user.id, action: 'logout_all', ip });
         return send(req, res, 200, { ok: true }, {
           'set-cookie': clearSessionCookie({ secure: isHttpsRequest(req) }),
         });
@@ -378,18 +452,27 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
 
       if (method === 'POST' && pathname === '/api/auth/password') {
         const session = requireAuth(req);
-        checkLimit(req, `pw:${session.user.id}`);
+        enforceLimiter(passwordLimiter, session.user.id);
         const body = await readJsonBody(req);
         const authUser = store.userAuthById(session.user.id);
         const ok = await verifyPassword(String(body.currentPassword ?? ''), authUser.password_hash);
         if (!ok) throw new AppError('invalid_credentials', 'Current password is incorrect.', 401);
-        const pwErr = validatePassword(body.newPassword);
+
+        const pwErr = validatePassword(body.newPassword, { email: authUser.email, name: authUser.name });
         if (pwErr) throw new AppError('bad', pwErr);
-        const newHash = await hashPassword(body.newPassword);
+
+        const newHash = await hashPassword(body.newPassword, { email: authUser.email, name: authUser.name });
         store.updateUserPassword(session.user.id, newHash);
-        store.deleteUserSessions(session.user.id, session.tokenHash);
-        dropUserSockets(session.user.id, session.tokenHash);
-        return send(req, res, 200, { ok: true });
+
+        // Rotate current session token and invalidate all other sessions & sockets.
+        const { rawToken, tokenHash: rotatedHash } = issueSession(req, session.user.id, session.activeTeam?.id ?? null);
+        store.deleteUserSessions(session.user.id, rotatedHash);
+        dropUserSockets(session.user.id, rotatedHash);
+        store.recordAudit({ userId: session.user.id, action: 'password_changed', ip });
+
+        return send(req, res, 200, { ok: true }, {
+          'set-cookie': sessionCookie(rawToken, { secure: isHttpsRequest(req) }),
+        });
       }
 
       // ----- Invite preview (public) -----
@@ -425,7 +508,7 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
       if (method === 'POST' && pathname === '/api/teams/rename') {
         const { session, teamId } = requireTeam(req);
         const mem = store.membership(teamId, session.user.id);
-        if (mem?.role !== 'owner') throw new AppError('forbidden', 'Only a team owner can rename the team.', 403);
+        if (mem?.role !== 'owner') throw new AppError('forbidden', 'Only a workspace owner can rename the workspace.', 403);
         const body = await readJsonBody(req);
         store.renameTeam(teamId, body.name);
         const fresh = store.getSession(session.tokenHash);
@@ -448,6 +531,7 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
           rawToken.slice(0, 6),
           { maxUses: body.maxUses ?? null, ttlMs: INVITE_TTL_MS },
         );
+        store.recordAudit({ userId: session.user.id, teamId, action: 'invite_created', ip });
         const proto = isHttpsRequest(req) ? 'https' : 'http';
         const host = req.headers['x-forwarded-host'] || req.headers.host || 'localhost';
         return send(req, res, 201, {
@@ -458,9 +542,10 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
       }
 
       if (method === 'POST' && pathname === '/api/teams/invites/revoke') {
-        const { teamId } = requireTeam(req);
+        const { session, teamId } = requireTeam(req);
         const body = await readJsonBody(req);
         store.revokeInvite(teamId, String(body.id ?? ''));
+        store.recordAudit({ userId: session.user.id, teamId, action: 'invite_revoked', ip });
         return send(req, res, 200, { ok: true, invites: store.listInvites(teamId) });
       }
 
@@ -472,6 +557,7 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
         const { team } = store.redeemInvite(hashToken(token), session.user.id);
         store.setSessionTeam(session.tokenHash, session.user.id, team.id);
         broadcastTeamUsers(team.id);
+        store.recordAudit({ userId: session.user.id, teamId: team.id, action: 'invite_redeemed', ip, detail: team.name });
         const fresh = store.getSession(session.tokenHash);
         return send(req, res, 200, sessionPayload(fresh, store));
       }
@@ -517,9 +603,14 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
     }
   });
 
-  // ---------- WebSocket: authenticated & team-scoped ----------
+  // Protect against Slowloris / hanging connections.
+  server.headersTimeout = 15_000;
+  server.requestTimeout = 30_000;
+  server.keepAliveTimeout = 65_000;
 
-  const wss = new WebSocketServer({ server, path: '/ws' });
+  // ---------- WebSocket: authenticated, team-scoped & bounded ----------
+
+  const wss = new WebSocketServer({ server, path: '/ws', maxPayload: MAX_WS_PAYLOAD_BYTES });
 
   const wsHandlers = {
     open(c, m) {
@@ -529,19 +620,23 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
       presence(c.teamId);
     },
     focus(c, m) {
-      if (m.blockId) assertUnlocked(c, [m.blockId]);
+      if (m.blockId) {
+        if (!store.block(c.teamId, m.blockId)) return;
+        assertUnlocked(c, [m.blockId]);
+      }
       c.blockId = m.blockId ?? null;
       presence(c.teamId);
     },
     insert(c, m) {
-      changed(c.teamId, store.insertBlocks(c.teamId, m.pageId, m.afterId ?? null, m.blocks, c.user.id), c.cid);
+      const blocks = Array.isArray(m.blocks) ? m.blocks.slice(0, 300) : [];
+      changed(c.teamId, store.insertBlocks(c.teamId, m.pageId, m.afterId ?? null, blocks, c.user.id), c.cid);
     },
     update(c, m) {
       assertUnlocked(c, [m.id]);
       changed(c.teamId, store.updateBlock(c.teamId, m.id, m.patch ?? {}, c.user.id), c.cid);
     },
     delete(c, m) {
-      const ids = (m.ids ?? []).slice(0, 500);
+      const ids = Array.isArray(m.ids) ? m.ids.slice(0, 300) : [];
       assertUnlocked(c, ids);
       changed(c.teamId, store.deleteBlocks(c.teamId, ids), c.cid);
     },
@@ -568,6 +663,14 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
       return;
     }
 
+    // Prevent single-user connection flooding.
+    let userConns = 0;
+    for (const existing of conns) if (existing.user?.id === session.user.id) userConns++;
+    if (userConns >= MAX_WS_CONNS_PER_USER) {
+      ws.close(4429, 'Too many open connections');
+      return;
+    }
+
     const teamId = session.activeTeam.id;
     const mem = store.membership(teamId, session.user.id);
     const c = {
@@ -579,6 +682,8 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
       pageId: null,
       blockId: null,
       alive: true,
+      msgCount: 0,
+      msgWindowStart: Date.now(),
     };
     conns.add(c);
 
@@ -588,8 +693,20 @@ export function createApp({ dbFile = ':memory:', enableRateLimit = true } = {}) 
 
     ws.on('pong', () => { c.alive = true; });
     ws.on('message', (raw) => {
+      // Per-socket message rate cap (120 messages per 10s)
+      const now = Date.now();
+      if (now - c.msgWindowStart > 10_000) {
+        c.msgWindowStart = now;
+        c.msgCount = 0;
+      }
+      if (++c.msgCount > 120) {
+        emit(c, { t: 'error', code: 'rate_limited', message: 'Slow down — too many edits at once.' });
+        return;
+      }
+
       let m;
       try { m = JSON.parse(raw); } catch { return; }
+      if (!m || typeof m !== 'object') return;
       const handler = Object.hasOwn(wsHandlers, m.t) ? wsHandlers[m.t] : null;
       if (!handler) return;
       try {

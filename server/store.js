@@ -33,14 +33,29 @@ CREATE TABLE IF NOT EXISTS memberships (
 CREATE INDEX IF NOT EXISTS memberships_user ON memberships (user_id);
 
 CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT,
   token_hash TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   active_team_id TEXT REFERENCES teams(id) ON DELETE SET NULL,
+  user_agent TEXT NOT NULL DEFAULT '',
+  ip TEXT NOT NULL DEFAULT '',
+  last_seen_at INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id);
 CREATE INDEX IF NOT EXISTS sessions_expires ON sessions (expires_at);
+
+CREATE TABLE IF NOT EXISTS audit_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT,
+  team_id TEXT,
+  action TEXT NOT NULL,
+  ip TEXT NOT NULL DEFAULT '',
+  detail TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS audit_user ON audit_log (user_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS invites (
   id TEXT PRIMARY KEY,
@@ -150,10 +165,21 @@ function migrateLegacyIfNeeded(db) {
   }
 }
 
+function migrateSessionsIfNeeded(db) {
+  const hasSessions = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='sessions'").get();
+  if (!hasSessions) return;
+  const cols = new Set(db.prepare('PRAGMA table_info(sessions)').all().map((c) => c.name));
+  if (!cols.has('id')) db.exec('ALTER TABLE sessions ADD COLUMN id TEXT;');
+  if (!cols.has('user_agent')) db.exec("ALTER TABLE sessions ADD COLUMN user_agent TEXT NOT NULL DEFAULT '';");
+  if (!cols.has('ip')) db.exec("ALTER TABLE sessions ADD COLUMN ip TEXT NOT NULL DEFAULT '';");
+  if (!cols.has('last_seen_at')) db.exec('ALTER TABLE sessions ADD COLUMN last_seen_at INTEGER NOT NULL DEFAULT 0;');
+}
+
 export function openStore(file) {
   const db = new DatabaseSync(file);
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;');
   migrateLegacyIfNeeded(db);
+  migrateSessionsIfNeeded(db);
   db.exec(SCHEMA);
   return new Store(db);
 }
@@ -192,13 +218,23 @@ class Store {
                     ORDER BY u.name ASC`),
 
       // Sessions
-      insertSession: p('INSERT INTO sessions (token_hash, user_id, active_team_id, created_at, expires_at) VALUES (?, ?, ?, ?, ?)'),
+      insertSession: p(`INSERT INTO sessions (id, token_hash, user_id, active_team_id, user_agent, ip, last_seen_at, created_at, expires_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`),
       sessionByHash: p('SELECT * FROM sessions WHERE token_hash = ?'),
+      listUserSessions: p(`SELECT id, token_hash, user_agent, ip, last_seen_at, created_at, expires_at
+                           FROM sessions WHERE user_id = ? AND expires_at > ?
+                           ORDER BY last_seen_at DESC, created_at DESC`),
+      touchSession: p('UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?'),
       setSessionTeam: p('UPDATE sessions SET active_team_id = ? WHERE token_hash = ?'),
       deleteSession: p('DELETE FROM sessions WHERE token_hash = ?'),
+      deleteSessionById: p('DELETE FROM sessions WHERE id = ? AND user_id = ?'),
       deleteUserSessions: p('DELETE FROM sessions WHERE user_id = ?'),
       deleteOtherUserSessions: p('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?'),
       pruneSessions: p('DELETE FROM sessions WHERE expires_at <= ?'),
+
+      // Audit log
+      insertAudit: p('INSERT INTO audit_log (user_id, team_id, action, ip, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)'),
+      recentAudit: p('SELECT action, ip, detail, created_at FROM audit_log WHERE user_id = ? ORDER BY created_at DESC LIMIT ?'),
 
       // Invites
       insertInvite: p(`INSERT INTO invites (id, team_id, token_hash, token_preview, created_by, max_uses, uses, revoked, created_at, expires_at)
@@ -366,16 +402,19 @@ class Store {
   }
 
   seedTeamWelcome(teamId, userId, handle) {
-    const guide = this.ensurePage(teamId, 'Team Handbook', userId);
+    const guide = this.ensurePage(teamId, 'Getting Started', userId);
     const today = isoDate();
     this.insertBlocksInternal(teamId, guide.id, null, [
-      { id: uid(), type: 'heading', text: 'How this workspace works' },
-      { id: uid(), type: 'text', text: 'Write freely like a shared doc. Every line syncs live across your team.' },
-      { id: uid(), type: 'bullet', text: 'Type [] for a task, - for a bullet, or # for a heading' },
-      { id: uid(), type: 'bullet', text: `Link any topic with [[brackets]] or jump into today’s log [[${today}]]` },
-      { id: uid(), type: 'bullet', text: `Mention @${handle} in a task so it appears on your personal task page` },
-      { id: uid(), type: 'task', text: `Invite a teammate using the Invite button in the sidebar @${handle}` },
-      { id: uid(), type: 'task', text: `Start taking notes on [[${today}]] @${handle}` },
+      { id: uid(), type: 'heading', text: 'Dates, notes, and tasks on one page' },
+      { id: uid(), type: 'text', text: 'Write meeting notes and tasks together so you always have the context when it is time to do the work.' },
+      { id: uid(), type: 'heading', text: 'Try the basics' },
+      { id: uid(), type: 'task', text: `Tick this checkbox (or press ⌘/Ctrl+Enter) to complete a task @${handle}` },
+      { id: uid(), type: 'task', text: `Open [[${today}]] to see how today’s daily log collects linked pages @${handle}` },
+      { id: uid(), type: 'task', text: `Invite a teammate using + Invite in the sidebar @${handle}` },
+      { id: uid(), type: 'heading', text: 'Shortcuts' },
+      { id: uid(), type: 'bullet', text: 'Type [] + space for a task, - + space for a bullet, or # + space for a heading' },
+      { id: uid(), type: 'bullet', text: 'Type [[Page Name]] to link or create a page, and @name to assign a task' },
+      { id: uid(), type: 'bullet', text: 'Pages stop at 300 lines so docs stay short instead of turning into an endless backlog' },
     ], userId);
   }
 
@@ -423,17 +462,20 @@ class Store {
     return this.q.teamUsers.all(teamId);
   }
 
-  // ---------- sessions ----------
+  // ---------- sessions & audit ----------
 
-  createSession(userId, activeTeamId, tokenHash, ttlMs) {
+  createSession(userId, activeTeamId, tokenHash, ttlMs, { userAgent = '', ip = '' } = {}) {
     const t = now();
-    this.q.insertSession.run(tokenHash, userId, activeTeamId ?? null, t, t + ttlMs);
+    const id = uid(12);
+    this.q.insertSession.run(id, tokenHash, userId, activeTeamId ?? null, String(userAgent).slice(0, 120), String(ip).slice(0, 64), t, t, t + ttlMs);
+    return id;
   }
 
   getSession(tokenHash) {
     const row = this.q.sessionByHash.get(tokenHash);
     if (!row) return null;
-    if (row.expires_at <= now()) {
+    const t = now();
+    if (row.expires_at <= t) {
       this.q.deleteSession.run(tokenHash);
       return null;
     }
@@ -442,18 +484,51 @@ class Store {
       this.q.deleteSession.run(tokenHash);
       return null;
     }
+    // Throttled last_seen_at update (once per 5 minutes)
+    if (t - (row.last_seen_at || 0) > 5 * 60 * 1000) {
+      this.q.touchSession.run(t, tokenHash);
+    }
     const teams = this.q.userTeams.all(user.id);
-    let activeTeam = teams.find((t) => t.id === row.active_team_id) ?? teams[0] ?? null;
+    let activeTeam = teams.find((tm) => tm.id === row.active_team_id) ?? teams[0] ?? null;
     if (activeTeam && activeTeam.id !== row.active_team_id) {
       this.q.setSessionTeam.run(activeTeam.id, tokenHash);
     }
     return {
+      id: row.id,
       tokenHash,
       user,
       teams,
       activeTeam,
       expiresAt: row.expires_at,
     };
+  }
+
+  listUserSessions(userId, currentTokenHash) {
+    return this.q.listUserSessions.all(userId, now()).map((s) => ({
+      id: s.id,
+      device: s.user_agent || 'Unknown device',
+      ip: s.ip || '',
+      lastSeenAt: s.last_seen_at || s.created_at,
+      createdAt: s.created_at,
+      current: s.token_hash === currentTokenHash,
+    }));
+  }
+
+  deleteSessionById(userId, sessionId) {
+    const row = this.q.listUserSessions.all(userId, 0).find((s) => s.id === sessionId);
+    if (!row) return null;
+    this.q.deleteSessionById.run(sessionId, userId);
+    return row.token_hash;
+  }
+
+  recordAudit({ userId = null, teamId = null, action, ip = '', detail = '' }) {
+    try {
+      this.q.insertAudit.run(userId, teamId, String(action).slice(0, 60), String(ip).slice(0, 64), String(detail).slice(0, 200), now());
+    } catch {}
+  }
+
+  recentAudit(userId, limit = 15) {
+    return this.q.recentAudit.all(userId, limit);
   }
 
   setSessionTeam(tokenHash, userId, teamId) {
